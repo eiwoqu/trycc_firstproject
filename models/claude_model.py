@@ -1,16 +1,53 @@
 import json
-from typing import AsyncGenerator
+import httpx
 import anthropic
+from typing import AsyncGenerator
 from .base import BaseModel, ModelConfig, Message
+
+
+class _BearerAsyncTransport(httpx.AsyncBaseTransport):
+    """Replace x-api-key with Authorization: Bearer <token>."""
+
+    def __init__(self, token: str, base_transport: httpx.AsyncBaseTransport | None = None):
+        self._token = token
+        self._inner = base_transport or httpx.AsyncHTTPTransport()
+
+    async def handle_async_request(self, req: httpx.Request) -> httpx.Response:
+        headers = dict(req.headers)
+        headers.pop("x-api-key", None)
+        headers["authorization"] = f"Bearer {self._token}"
+        new_req = httpx.Request(
+            method=req.method,
+            url=req.url,
+            headers=headers,
+            content=req.content,
+        )
+        return await self._inner.handle_async_request(new_req)
 
 
 class ClaudeModel(BaseModel):
     def __init__(self, config: ModelConfig):
         super().__init__(config)
-        kwargs = {"api_key": config.api_key}
+        key = config.api_key or ""
+
+        # Bearer-token mode: key starts with "sk-ant-si" (Claude Code session token)
+        # or has explicit "Bearer " prefix.
+        is_bearer = key.startswith("sk-ant-si") or key.lower().startswith("bearer ")
+        token = key.removeprefix("Bearer ").removeprefix("bearer ").strip()
+
+        sdk_kwargs: dict = {}
         if config.base_url:
-            kwargs["base_url"] = config.base_url
-        self.client = anthropic.AsyncAnthropic(**kwargs)
+            sdk_kwargs["base_url"] = config.base_url
+
+        if is_bearer:
+            transport = _BearerAsyncTransport(token)
+            sdk_kwargs["api_key"] = "placeholder"
+            sdk_kwargs["http_client"] = httpx.AsyncClient(transport=transport)
+        else:
+            sdk_kwargs["api_key"] = key or "placeholder"
+
+        self.client = anthropic.AsyncAnthropic(**sdk_kwargs)
+        self._is_bearer = is_bearer
 
     async def chat_stream(
         self,
@@ -22,9 +59,8 @@ class ClaudeModel(BaseModel):
         anthropic_messages = []
         for msg in messages:
             if msg.role == "system":
-                continue  # system handled separately
+                continue
             if msg.role == "tool":
-                # tool result
                 anthropic_messages.append({
                     "role": "user",
                     "content": [{
@@ -34,7 +70,6 @@ class ClaudeModel(BaseModel):
                     }]
                 })
             elif msg.role == "assistant" and msg.tool_calls:
-                # assistant with tool calls
                 content = []
                 if msg.content:
                     content.append({"type": "text", "text": str(msg.content)})
@@ -50,15 +85,16 @@ class ClaudeModel(BaseModel):
                 anthropic_messages.append({"role": msg.role, "content": str(msg.content)})
 
         # Build tools in Anthropic format
-        anthropic_tools = []
-        for tool in tools:
-            anthropic_tools.append({
-                "name": tool["name"],
-                "description": tool["description"],
-                "input_schema": tool["parameters"],
-            })
+        anthropic_tools = [
+            {
+                "name": t["name"],
+                "description": t["description"],
+                "input_schema": t["parameters"],
+            }
+            for t in tools
+        ]
 
-        kwargs = {
+        kwargs: dict = {
             "model": self.config.model_id,
             "max_tokens": self.config.max_tokens,
             "messages": anthropic_messages,
