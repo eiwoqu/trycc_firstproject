@@ -4,6 +4,8 @@ from pydantic import BaseModel as PydanticBaseModel
 
 
 class ModelConfig(PydanticBaseModel):
+    model_config = {"protected_namespaces": ()}
+
     provider: str
     model_id: str
     api_key: str = ""
