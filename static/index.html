@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Agent</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <h2>⚙️ 配置</h2>
+      <button class="icon-btn" id="closeSidebar" title="关闭">✕</button>
+    </div>
+
+    <!-- Model Selection -->
+    <section class="config-section">
+      <h3>🤖 模型</h3>
+      <label>供应商
+        <select id="providerSelect">
+          <option value="anthropic">Anthropic (Claude)</option>
+          <option value="openai">OpenAI</option>
+          <option value="local">本地模型 (Ollama / LM Studio)</option>
+        </select>
+      </label>
+      <label>模型 ID
+        <select id="modelSelect"></select>
+      </label>
+      <label id="baseUrlLabel">API 地址 (Base URL)
+        <input type="text" id="baseUrl" placeholder="http://localhost:11434/v1" />
+      </label>
+      <label>API Key
+        <input type="password" id="apiKey" placeholder="sk-..." autocomplete="off" />
+      </label>
+      <button class="btn-primary" id="saveModelConfig">保存模型配置</button>
+    </section>
+
+    <!-- Tools -->
+    <section class="config-section">
+      <h3>🛠 工具</h3>
+      <div id="toolsList"></div>
+    </section>
+
+    <!-- System Prompt -->
+    <section class="config-section">
+      <h3>📋 系统提示词</h3>
+      <textarea id="systemPrompt" rows="5" placeholder="你是一个有用的 AI 助手..."></textarea>
+      <button class="btn-secondary" id="saveSystemPrompt">保存提示词</button>
+    </section>
+
+    <!-- Add Custom Model -->
+    <section class="config-section">
+      <h3>➕ 添加自定义模型</h3>
+      <label>显示名称 <input type="text" id="customName" placeholder="My Local Qwen" /></label>
+      <label>供应商
+        <select id="customProvider">
+          <option value="local">本地 (OpenAI 兼容)</option>
+          <option value="openai">OpenAI</option>
+          <option value="anthropic">Anthropic</option>
+        </select>
+      </label>
+      <label>模型 ID <input type="text" id="customModelId" placeholder="qwen2.5:7b" /></label>
+      <label>Base URL <input type="text" id="customBaseUrl" placeholder="http://localhost:11434/v1" /></label>
+      <button class="btn-secondary" id="addCustomModel">添加模型</button>
+    </section>
+  </aside>
+
+  <!-- Main Chat -->
+  <div class="main" id="main">
+    <header class="topbar">
+      <button class="icon-btn" id="openSidebar" title="配置">☰</button>
+      <div class="topbar-title">
+        <span class="logo">🤖</span>
+        <h1>AI Agent</h1>
+        <span class="model-badge" id="modelBadge">claude-opus-4-6</span>
+      </div>
+      <button class="icon-btn" id="clearChat" title="清空对话">🗑</button>
+    </header>
+
+    <div class="chat-container" id="chatContainer">
+      <div class="welcome">
+        <div class="welcome-icon">🤖</div>
+        <h2>你好！我是 AI Agent</h2>
+        <p>我可以联网搜索、读写本地文件，并使用各种工具来帮助你。</p>
+        <div class="welcome-tips">
+          <span class="tip">💡 试试：搜索今天的新闻</span>
+          <span class="tip">📁 试试：帮我写一个 Python 脚本并保存</span>
+          <span class="tip">🔍 试试：查找最新的 AI 论文</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-toolbar">
+        <div class="tools-toggle" id="toolsToggle">
+          <span class="tools-label">工具:</span>
+          <span id="activeToolsCount">2 个启用</span>
+        </div>
+      </div>
+      <div class="input-row">
+        <textarea
+          id="userInput"
+          placeholder="输入消息... (Enter 发送，Shift+Enter 换行)"
+          rows="1"
+        ></textarea>
+        <button class="send-btn" id="sendBtn" title="发送">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
